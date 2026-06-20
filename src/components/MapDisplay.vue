@@ -2,6 +2,13 @@
   <div style="width:100%; max-width:400px; margin:2rem auto;">
     <PlaqueInput @extracted="updatePrefix" />
 
+    <div style="text-align:center; margin:.5rem 0;">
+      <button @click="showPhoto = !showPhoto">
+        {{ showPhoto ? '⌨️ Saisie manuelle' : '📷 Photographier la plaque' }}
+      </button>
+    </div>
+    <PhotoInput v-if="showPhoto" @extracted="updatePrefix" />
+
     <svg viewBox="0 0 400 450" width="100%" style="background:#e9ecef; border-radius:8px;">
       <image href="/src/assets/germany.svg" x="0" y="0" width="400" height="450" />
       <circle
@@ -29,13 +36,15 @@
 <script setup>
 import { ref, computed } from 'vue'
 import PlaqueInput from './PlaqueInput.vue'
+import PhotoInput from './PhotoInput.vue'
 import { latLonToXY } from '../utils/geo.js'
 import data from '../assets/prefixes.json'
 
 const selectedPrefix = ref('')
+const showPhoto = ref(false)
 
 const updatePrefix = (prefix) => {
-  selectedPrefix.value = prefix
+  selectedPrefix.value = (prefix || '').toUpperCase()
 }
 
 const selectedCity = computed(() =>
