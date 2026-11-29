@@ -103,6 +103,7 @@ export async function identify(image, mediaType) {
 }
 
 async function handleApi(req, res) {
+  if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'Service non configuré (clé API absente).' })
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
   if (!allowed(ip)) return send(res, 429, { error: 'Trop de photos analysées, réessaie dans une heure.' })
   try {
@@ -148,5 +149,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (req.method === 'GET') return handleStatic(req, res)
       send(res, 405, { error: 'Méthode non autorisée' })
     })
-    .listen(PORT, () => console.log(`plaques sur :${PORT} (modèle ${MODEL})`))
+    .listen(PORT, () => {
+      console.log(`plaques sur :${PORT} (modèle ${MODEL})`)
+      if (!process.env.ANTHROPIC_API_KEY) console.error('ATTENTION : ANTHROPIC_API_KEY vide, les analyses de photo échoueront.')
+    })
 }
