@@ -1,5 +1,5 @@
 <template>
-  <div ref="el" class="card" style="height:420px; padding:0; overflow:hidden;" role="region" aria-label="Carte"></div>
+  <div ref="el" class="card" style="height:62vh; min-height:360px; padding:0; overflow:hidden;" role="region" aria-label="Carte"></div>
 </template>
 
 <script setup>
@@ -13,6 +13,7 @@ const el = ref(null)
 let map, marker
 
 function update() {
+  map.invalidateSize() // la taille du conteneur a pu changer (rotation, clavier…)
   marker?.remove()
   marker = null
   const bounds = L.latLngBounds(BOUNDS[props.country] || EUROPE)

@@ -4,9 +4,12 @@
       📷 Photographier une plaque
       <input type="file" accept="image/*" capture="environment" @change="onFile" class="visually-hidden" />
     </label>
-    <img v-if="preview" :src="preview" alt="Photo analysée" style="display:block; max-width:100%; max-height:220px; margin:.75rem auto 0; border-radius:8px;" />
     <p v-if="loading" aria-live="polite">🔍 Analyse en cours…</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <form v-if="askKey" @submit.prevent="saveKey" style="display:flex; gap:.5rem; justify-content:center; margin-top:.5rem;">
+      <input v-model="keyInput" type="password" aria-label="Clé d’accès" placeholder="Clé d’accès" autocomplete="off" style="flex:1; min-width:0;" />
+      <button class="primary" :disabled="!keyInput.trim()">Enregistrer</button>
+    </form>
   </div>
 </template>
 
@@ -14,9 +17,24 @@
 import { ref } from 'vue'
 
 const emit = defineEmits(['result'])
-const preview = ref('')
 const loading = ref(false)
 const error = ref('')
+const KEY = 'plaques-cle'
+
+// Lien d'accès https://…/#cle=XXXX : on mémorise la clé puis on l'efface de l'URL.
+const fromLink = location.hash.match(/cle=([\w-]+)/)
+if (fromLink) {
+  localStorage.setItem(KEY, fromLink[1])
+  history.replaceState(null, '', location.pathname)
+}
+const askKey = ref(!localStorage.getItem(KEY))
+const keyInput = ref('')
+const saveKey = () => {
+  localStorage.setItem(KEY, keyInput.value.trim())
+  keyInput.value = ''
+  askKey.value = false
+  error.value = ''
+}
 
 // Réduit la photo (1280 px max) : moins de tokens côté Claude, envoi plus rapide.
 async function toJpegBase64(file) {
@@ -26,7 +44,7 @@ async function toJpegBase64(file) {
   canvas.width = Math.round(bmp.width * scale)
   canvas.height = Math.round(bmp.height * scale)
   canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', 0.85)
+  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
 }
 
 async function onFile(e) {
@@ -36,16 +54,15 @@ async function onFile(e) {
   error.value = ''
   loading.value = true
   try {
-    const dataUrl = await toJpegBase64(file)
-    preview.value = dataUrl
     const res = await fetch('/api/plaque', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: dataUrl.split(',')[1], mediaType: 'image/jpeg' }),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem(KEY) || ''}` },
+      body: JSON.stringify({ image: await toJpegBase64(file), mediaType: 'image/jpeg' }),
     })
     const data = await res.json()
+    if (res.status === 401) askKey.value = true
     if (!res.ok) throw new Error(data.error || 'Erreur inconnue')
-    if (!data.country) throw new Error(data.note || 'Aucune plaque reconnue sur cette photo.')
+    if (!data.country) throw new Error('Aucune plaque reconnue sur cette photo.')
     emit('result', data)
   } catch (err) {
     error.value = err.message

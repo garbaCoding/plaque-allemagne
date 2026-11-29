@@ -4,6 +4,7 @@ import http from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import Anthropic from '@anthropic-ai/sdk'
 
 const PORT = Number(process.env.PORT || 8787)
@@ -14,6 +15,14 @@ const LIMIT_PER_HOUR = Number(process.env.LIMIT_PER_HOUR || 30)
 
 const client = new Anthropic() // lit ANTHROPIC_API_KEY
 
+// Accès réservé : chaque analyse doit présenter la clé APP_TOKEN (en-tête Authorization: Bearer …).
+const digest = (s) => createHash('sha256').update(s).digest()
+const authorized = (req) => {
+  const token = process.env.APP_TOKEN
+  const given = (req.headers.authorization || '').replace(/^Bearer /, '')
+  return Boolean(token) && timingSafeEqual(digest(given), digest(token))
+}
+
 const SYSTEM = `Tu analyses la photo d'une plaque d'immatriculation de véhicule.
 Renvoie :
 - country : code ISO 3166-1 alpha-2 du pays qui a délivré la plaque (ex. "DE", "FR", "CH"). Appuie-toi sur le code pays de la bande bleue, le format, les couleurs, la police, les écussons. Chaîne vide si aucune plaque n'est lisible.
@@ -22,22 +31,15 @@ Renvoie :
   - AT : les lettres du district avant l'écusson (ex. "W", "KB").
   - CH : les 2 lettres du canton (ex. "VD").
   - FR : le numéro de département de la bande bleue de droite (ex. "75", "2A", "971"). Vide si cette bande est absente ou illisible.
-  - PL, CZ, SK, HR, SI, NO, GR, GB et autres pays dont le format encode une région : le code régional tel qu'écrit.
-  - Pays sans code régional (IT, ES, NL, BE, PT…) : chaîne vide.
-- plate_text : le texte complet de la plaque tel que lu.
-- confidence : "high", "medium" ou "low".
-- note : une phrase courte en français si quelque chose est incertain, sinon chaîne vide.`
+  - Autres pays dont le format encode une région : le code régional tel qu'écrit. Sinon chaîne vide.`
 
 const SCHEMA = {
   type: 'object',
   properties: {
     country: { type: 'string' },
     region_code: { type: 'string' },
-    plate_text: { type: 'string' },
-    confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-    note: { type: 'string' },
   },
-  required: ['country', 'region_code', 'plate_text', 'confidence', 'note'],
+  required: ['country', 'region_code'],
   additionalProperties: false,
 }
 
@@ -103,7 +105,10 @@ export async function identify(image, mediaType) {
 }
 
 async function handleApi(req, res) {
-  if (!process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'Service non configuré (clé API absente).' })
+  if (!process.env.ANTHROPIC_API_KEY || !process.env.APP_TOKEN) {
+    return send(res, 503, { error: 'Service non configuré.' })
+  }
+  if (!authorized(req)) return send(res, 401, { error: 'Clé d’accès manquante ou invalide.' })
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim()
   if (!allowed(ip)) return send(res, 429, { error: 'Trop de photos analysées, réessaie dans une heure.' })
   try {
@@ -152,5 +157,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     .listen(PORT, () => {
       console.log(`plaques sur :${PORT} (modèle ${MODEL})`)
       if (!process.env.ANTHROPIC_API_KEY) console.error('ATTENTION : ANTHROPIC_API_KEY vide, les analyses de photo échoueront.')
+      if (!process.env.APP_TOKEN) console.error('ATTENTION : APP_TOKEN vide, les analyses de photo sont désactivées.')
     })
 }

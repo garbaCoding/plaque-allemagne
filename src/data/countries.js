@@ -6,10 +6,6 @@ import CH from './regions/CH.json' with { type: 'json' }
 // Pays dont on sait situer la ville / le département à partir du code régional.
 export const REGIONS = { DE, FR, AT, CH }
 
-export const NOTES = {
-  FR: 'En France, le numéro de département est choisi par le propriétaire : ce n’est pas forcément l’origine réelle du véhicule.',
-}
-
 // Emprise [[sud, ouest], [nord, est]] de chaque pays (métropole), pour zoomer la carte.
 export const BOUNDS = {
   DE: [[47.27, 5.87], [55.06, 15.04]], FR: [[41.33, -5.14], [51.09, 9.56]],

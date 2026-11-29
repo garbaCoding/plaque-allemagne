@@ -24,5 +24,5 @@ const country = ref('DE')
 const code = ref('')
 
 const submit = () =>
-  emit('result', { country: country.value, region_code: code.value.trim(), plate_text: '', confidence: 'high', note: '' })
+  emit('result', { country: country.value, region_code: code.value.trim() })
 </script>
