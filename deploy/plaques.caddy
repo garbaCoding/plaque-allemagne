@@ -1,0 +1,3 @@
+plaques.garbacoding.fr {
+	reverse_proxy plaques-app:8787
+}

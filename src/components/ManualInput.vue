@@ -1,26 +1,28 @@
 <template>
-  <div style="margin-top:2rem;">
-    <label for="manual">Saisis les lettres de la plaque (avant le tiret) :</label>
+  <form class="card" @submit.prevent="submit" style="display:flex; gap:.5rem; flex-wrap:wrap; justify-content:center; align-items:center;">
+    <label for="manual-country" class="muted">Saisie manuelle :</label>
+    <select id="manual-country" v-model="country" aria-label="Pays">
+      <option v-for="iso in Object.keys(REGIONS)" :key="iso" :value="iso">{{ flag(iso) }} {{ countryName(iso) }}</option>
+    </select>
     <input
-        v-model="inputValue"
-        type="text"
-        maxlength="4"
-        style="font-size: 1.3rem; 
-            padding: .3rem 1rem; 
-            border-radius: 5px; 
-            border:1px solid #aaa; 
-            text-align: center;
-            text-transform: uppercase;"
+      v-model="code"
+      aria-label="Code régional"
+      :placeholder="country === 'FR' ? 'n° département' : 'code (ex. M, W, VD)'"
+      maxlength="3"
+      style="width:9em; text-transform:uppercase; text-align:center;"
     />
-    <button @click="submit" :disabled="!inputValue.trim()">Valider</button>
-  </div>
+    <button class="primary" :disabled="!code.trim()">Situer</button>
+  </form>
 </template>
-<script setup>
-    import { ref } from 'vue'
-    const emit = defineEmits(['extracted'])
-    const inputValue = ref('')
 
-    const submit = () => {
-    emit('extracted', inputValue.value.trim().toUpperCase())
-    }
+<script setup>
+import { ref } from 'vue'
+import { REGIONS, countryName, flag } from '../data/countries.js'
+
+const emit = defineEmits(['result'])
+const country = ref('DE')
+const code = ref('')
+
+const submit = () =>
+  emit('result', { country: country.value, region_code: code.value.trim(), plate_text: '', confidence: 'high', note: '' })
 </script>

@@ -1,0 +1,12 @@
+# Même schéma que les autres démos de vps_demo : réseau « proxy » partagé avec Caddy.
+services:
+  app:
+    build: { context: ., dockerfile: Containerfile }
+    container_name: plaques-app
+    restart: unless-stopped
+    env_file: .env # ANTHROPIC_API_KEY=... (jamais commité)
+    networks: [proxy]
+
+networks:
+  proxy:
+    external: true

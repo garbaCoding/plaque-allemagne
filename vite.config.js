@@ -8,10 +8,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: "Plaque Allemagne",
-        short_name: "Plaque DE",
-        description: "Localise l'origine d'une plaque minéralogique allemande",
-        theme_color: "#e9ecef",
+        name: "Plaques d'Europe",
+        short_name: "Plaques",
+        description: "Photographie une plaque : pays et ville d'origine sur la carte",
+        theme_color: "#1f5fd1",
         background_color: "#e9ecef",
         display: "standalone",
         start_url: ".",
@@ -30,4 +30,6 @@ export default defineConfig({
       }
     })
   ],
+  // En dev, l'API tourne à part : npm start (port 8787).
+  server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
 })

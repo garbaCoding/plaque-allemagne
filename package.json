@@ -1,21 +1,23 @@
 {
-  "name": "plaque-allemagne",
+  "name": "plaques",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "node scripts/check-data.mjs",
+    "start": "node server/index.js"
   },
   "dependencies": {
-    "tesseract.js": "^7.0.0",
-    "vue": "^3.5.46",
-    "vue-router": "^5.5.3"
+    "@anthropic-ai/sdk": "^1.14.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.11",
+    "leaflet": "^1.9.4",
     "vite": "^8.4.0",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vue": "^3.5.46"
   },
   "type": "module"
 }
